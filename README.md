@@ -6,6 +6,15 @@ old TCRC Word, PowerPoint, and Excel documents to Unicode.
 
 [![CI](https://github.com/samduk/tcrc-youtso-unicode/actions/workflows/ci.yml/badge.svg)](https://github.com/samduk/tcrc-youtso-unicode/actions/workflows/ci.yml)
 
+## Documentation
+
+| Audience | Guide |
+| --- | --- |
+| Windows users | [Typing, conversion and Adobe workflows](docs/user-guide.md) |
+| Developers | [Architecture, file formats and testing](docs/technical.md) |
+| Administrators and support staff | [Deployment, verification, troubleshooting and rollback](docs/operations.md) |
+| Release maintainers | [Build and packaging instructions](docs/building.md) |
+
 ## For Windows users
 
 Download **`TCRC-Youtso-Unicode-Setup.exe`** from the
@@ -70,7 +79,7 @@ calculations work.
 
 The application is intentionally conservative:
 
-- it does not monitor Microsoft Office applications in the background;
+- in Tibetan mode, the keyboard responds to Excel events without continuous polling;
 - it does not replace Microsoft Himalaya or other system fonts;
 - it does not overwrite source documents;
 - document conversion starts only after the user selects a file.
@@ -79,7 +88,7 @@ The application is intentionally conservative:
 
 The Windows-only package has these focused components:
 
-- `keyboard/TCRC-Tibetan-Unicode-Keyboard.ahk`: keyboard input only;
+- `keyboard/TCRC-Tibetan-Unicode-Keyboard.ahk`: keyboard input and Office font handling;
 - `converter/TCRC-Document-Converter.ahk`: visible converter interface;
 - `converter/convert-docx.ps1`: Word Open XML conversion engine;
 - `converter/convert-pptx.ps1`: PowerPoint Open XML conversion engine;

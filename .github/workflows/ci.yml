@@ -67,7 +67,7 @@ jobs:
             "converter\TCRC-Document-Converter.ahk"
           )
           foreach ($script in $scripts) {
-            & $ahk /ErrorStdOut=UTF-8 /Validate $script
+            & $ahk /ErrorStdOut=UTF-8 /Validate $script 2>&1 | Out-Host
             if ($LASTEXITCODE -ne 0) {
               throw "AutoHotkey validation failed: $script"
             }
@@ -97,7 +97,7 @@ jobs:
           }
 
   publish-candidate:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.4.6-rc.2'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.4.6-rc.3'
     needs: [test-and-build, validate-windows-scripts]
     runs-on: ubuntu-latest
     permissions:
@@ -115,6 +115,6 @@ jobs:
           unzip -p TCRC-Windows-Test-1.4.6.zip TCRC-Windows-Test/TCRC-Youtso-Unicode-Setup.exe | cmp - TCRC-Youtso-Unicode-Setup.exe
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --prerelease --latest=false \
-            --title "TCRC Youtso Unicode 1.4.6 RC 2" \
+            --title "TCRC Youtso Unicode 1.4.6 RC 3" \
             --notes "Unsigned Windows 11 x64 test build. Manual Office and Adobe validation is pending. This candidate protects existing converted copies, handles read-only inputs and preserves unrelated files during uninstall. For acceptance testing, extract the Windows test ZIP and follow README.txt on a disposable workstation. The ZIP includes the installer." \
             TCRC-Youtso-Unicode-Setup.exe TCRC-Windows-Test-1.4.6.zip SHA256SUMS.txt

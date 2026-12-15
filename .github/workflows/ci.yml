@@ -95,3 +95,26 @@ jobs:
               throw "PowerShell validation failed: $script"
             }
           }
+
+  publish-candidate:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.4.6-rc.2'
+    needs: [test-and-build, validate-windows-scripts]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tcrc-youtso-unicode-windows
+      - name: Verify files and publish the Windows test candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS.txt
+          unzip -t TCRC-Windows-Test-1.4.6.zip
+          unzip -p TCRC-Windows-Test-1.4.6.zip TCRC-Windows-Test/TCRC-Youtso-Unicode-Setup.exe | cmp - TCRC-Youtso-Unicode-Setup.exe
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --latest=false \
+            --title "TCRC Youtso Unicode 1.4.6 RC 2" \
+            --notes "Unsigned Windows 11 x64 test build. Manual Office and Adobe validation is pending. This candidate protects existing converted copies, handles read-only inputs and preserves unrelated files during uninstall. For acceptance testing, extract the Windows test ZIP and follow README.txt on a disposable workstation. The ZIP includes the installer." \
+            TCRC-Youtso-Unicode-Setup.exe TCRC-Windows-Test-1.4.6.zip SHA256SUMS.txt

@@ -296,7 +296,8 @@ class ConverterTests(unittest.TestCase):
             self.assertTrue(target.exists())
             status = status_file.read_text(encoding="utf-8")
             self.assertEqual(status.splitlines()[0], "OK")
-            self.assertEqual(Path(status.splitlines()[1]), target)
+            # Windows may expand the temporary directory from its 8.3 alias.
+            self.assertTrue(Path(status.splitlines()[1]).samefile(target))
             self.assertTrue(source.exists())
 
     def test_python_preserves_existing_copy(self):

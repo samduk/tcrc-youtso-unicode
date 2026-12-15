@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$KeepInstalled
 )
 
@@ -30,7 +30,7 @@ $desktopConverter = Join-Path `
 $docContextMenu = "Registry::HKEY_LOCAL_MACHINE\Software\Classes\SystemFileAssociations\.doc\shell\TCRCConvertLegacy\command"
 $docxContextMenu = "Registry::HKEY_LOCAL_MACHINE\Software\Classes\SystemFileAssociations\.docx\shell\TCRCConvertLegacy\command"
 
-$testFolder = Join-Path $env:TEMP "TCRC-Windows-Test"
+$testFolder = Join-Path $env:TEMP ("TCRC-Windows-Test-" + [guid]::NewGuid())
 $testDocument = Join-Path $testFolder "tcrc-test.docx"
 $unicodeDocument = Join-Path $testFolder "tcrc-test (Unicode).docx"
 $statusFile = Join-Path $testFolder "status.txt"
@@ -155,6 +155,12 @@ if (-not $isAdministrator) {
 
 Assert-True (Test-Path $installer) "Installer is present"
 
+$manifest = Join-Path $scriptFolder "SHA256SUMS.txt"
+$expectedHash = ((Get-Content -LiteralPath $manifest -TotalCount 1) -split '\s+')[0]
+Assert-True (
+    (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -eq $expectedHash
+) "Installer matches the packaged checksum"
+
 Write-Host "Installing TCRC Youtso Unicode..."
 $installProcess = Start-Process `
     -FilePath $installer `
@@ -239,7 +245,6 @@ try {
     ) "Keyboard application starts"
     Stop-TcrcProcesses
 
-    Remove-Item $testFolder -Recurse -Force -ErrorAction SilentlyContinue
     New-Item $testFolder -ItemType Directory | Out-Null
     New-LegacyTestDocument $testDocument
     Assert-True (Test-Path $testDocument) "Legacy test document is generated"

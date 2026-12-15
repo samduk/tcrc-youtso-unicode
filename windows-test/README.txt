@@ -1,12 +1,12 @@
 TCRC Youtso Unicode - Windows 11 test
 ========================================
 
-This folder is for the Windows 11 VMware machine.
+Use a disposable Windows 11 x64 environment with desktop Word and Excel.
+Close Office before testing. The launcher leaves the application installed.
 
 Automated test
 --------------
-1. Open:
-   \\vmware-host\Shared Folders\share\TCRC-Windows-Release
+1. Extract the complete test archive to a local folder.
 2. Double-click Run-Windows-Test.cmd.
 3. Approve the administrator prompt.
 4. Confirm every line reports PASS.

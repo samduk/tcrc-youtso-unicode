@@ -43,16 +43,13 @@ done
 install -m 0644 "$DIST/$INSTALLER_NAME" "$TEST_DIR/$INSTALLER_NAME"
 
 (
-    cd "$DIST"
-    sha256sum "$INSTALLER_NAME" > SHA256SUMS.txt
-)
-(
     cd "$TEST_DIR"
     sha256sum "$INSTALLER_NAME" > SHA256SUMS.txt
 )
 (
     cd "$DIST"
     zip -qr "TCRC-Windows-Test-${VERSION}.zip" TCRC-Windows-Test
+    sha256sum "$INSTALLER_NAME" "TCRC-Windows-Test-${VERSION}.zip" > SHA256SUMS.txt
 )
 
 echo

@@ -1,15 +1,13 @@
 @echo off
 setlocal
-set "TESTDIR=%TEMP%\TCRC-Windows-Release-Test"
-if exist "%TESTDIR%" rmdir /s /q "%TESTDIR%"
-xcopy /e /i /y "%~dp0*" "%TESTDIR%\" >nul
-if errorlevel 1 (
-  echo Could not copy the test files to %TESTDIR%.
-  pause
-  exit /b 1
+set "TCRC_TEST_SCRIPT=%~dp0Test-TCRC-Windows.ps1"
+powershell.exe -NoProfile -Command ^
+  "$ErrorActionPreference = 'Stop'; $argsLine = '-NoProfile -ExecutionPolicy Bypass -File ' + [char]34 + $env:TCRC_TEST_SCRIPT + [char]34 + ' -KeepInstalled'; $child = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList $argsLine; exit $child.ExitCode"
+set "result=%errorlevel%"
+if "%result%"=="0" (
+  echo Automated checks passed. Continue with the manual checks in README.txt.
+) else (
+  echo Windows checks failed. Run Test-TCRC-Windows.ps1 in Administrator PowerShell for details.
 )
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
-  "Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File ""%TESTDIR%\Test-TCRC-Windows.ps1"" -KeepInstalled'"
-echo.
-echo Test finished. Review the PowerShell window for PASS or error messages.
 pause
+exit /b %result%

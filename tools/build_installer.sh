@@ -34,14 +34,18 @@ cp converter/TCRC-Document-Converter.ahk \
 cp adobe/TCRC-to-Unicode-Photoshop-Illustrator.jsx \
     adobe/TCRC-to-Unicode-InDesign.jsx \
     "$STAGE/"
+cp LICENSE "$STAGE/LICENSE.txt"
 cp docs/user-guide.md "$STAGE/README.txt"
 
-curl -fL --retry 3 --silent --show-error \
-    -o "$STAGE/$AHK_ARCHIVE" \
-    "$AHK_URL"
+if [[ -n "${AHK_ZIP:-}" ]]; then
+    cp "$AHK_ZIP" "$STAGE/$AHK_ARCHIVE"
+else
+    curl -fL --retry 3 --silent --show-error -o "$STAGE/$AHK_ARCHIVE" "$AHK_URL"
+fi
 printf '%s  %s\n' "$AHK_SHA256" "$STAGE/$AHK_ARCHIVE" |
     sha256sum --check --status
 unzip -q "$STAGE/$AHK_ARCHIVE" AutoHotkey64.exe -d "$STAGE"
+unzip -p "$STAGE/$AHK_ARCHIVE" license.txt > "$STAGE/AutoHotkey-LICENSE.txt"
 rm "$STAGE/$AHK_ARCHIVE"
 
 (

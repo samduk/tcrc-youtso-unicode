@@ -13,7 +13,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Path,
 
-    [string]$StatusFile
+    [string]$StatusFile,
+    [switch]$ReplaceExisting
 )
 
 $ErrorActionPreference = "Stop"
@@ -42,10 +43,19 @@ function Invoke-OfficeSaveAs(
 ) {
     $app = $null
     $document = $null
+    $previousSecurity = $null
+    $isPowerPoint = $application -eq "PowerPoint.Application"
     try {
         $app = New-Object -ComObject $application
-        try { $app.Visible = $false } catch { }
-        try { $app.DisplayAlerts = 0 } catch { }
+        # Disable macros before opening the legacy document through Office.
+        $previousSecurity = $app.AutomationSecurity
+        $app.AutomationSecurity = 3  # msoAutomationSecurityForceDisable
+        # PowerPoint may return the user's running application. Leave its
+        # visibility, alerts and other open presentations alone.
+        if (-not $isPowerPoint) {
+            $app.Visible = $false
+            $app.DisplayAlerts = 0
+        }
 
         if ($application -eq "Word.Application") {
             $document = $app.Documents.Open($sourcePath, $false, $true, $false)
@@ -68,8 +78,17 @@ function Invoke-OfficeSaveAs(
             [Runtime.InteropServices.Marshal]::ReleaseComObject($document) | Out-Null
         }
         if ($null -ne $app) {
-            $app.Quit()
-            [Runtime.InteropServices.Marshal]::ReleaseComObject($app) | Out-Null
+            try {
+                if ($null -ne $previousSecurity) {
+                    $app.AutomationSecurity = $previousSecurity
+                }
+            } finally {
+                try {
+                    if (-not $isPowerPoint) { $app.Quit() }
+                } finally {
+                    [Runtime.InteropServices.Marshal]::ReleaseComObject($app) | Out-Null
+                }
+            }
         }
         [GC]::Collect()
         [GC]::WaitForPendingFinalizers()
@@ -145,10 +164,13 @@ try {
     ) {
         throw "Conversion did not produce the expected Unicode document."
     }
-    Move-Item `
-        -LiteralPath $temporaryOutput `
-        -Destination $targetPath `
-        -Force
+    # Publish only a completed ZIP. A file created while conversion was
+    # running must survive unless the user explicitly approved replacement.
+    if ($ReplaceExisting -and [IO.File]::Exists($targetPath)) {
+        [IO.File]::Replace($temporaryOutput, $targetPath, [NullString]::Value)
+    } else {
+        [IO.File]::Move($temporaryOutput, $targetPath)
+    }
 }
 finally {
     if ($null -ne $temporaryModern) {

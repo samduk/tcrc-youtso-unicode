@@ -348,7 +348,7 @@ def convert_xlsx(source_path):
     if styles_xml is not None:
         contents[styles_name] = rename_style_fonts(styles_xml).encode("utf-8")
 
-    with zipfile.ZipFile(target_path, "w", zipfile.ZIP_DEFLATED) as target_zip:
+    with zipfile.ZipFile(target_path, "x", zipfile.ZIP_DEFLATED) as target_zip:
         for file_name, content in contents.items():
             target_zip.writestr(file_name, content)
 
@@ -375,16 +375,17 @@ def main():
     if len(files_to_convert) == 0:
         sys.exit("No .xlsx files found.")
 
+    failures = 0
     for file in files_to_convert:
         try:
             result = convert_xlsx(file)
             print("  converted: " + file.name + "  ->  " + result.name)
         except Exception as error:
-            print("  FAILED:    " + file.name + "  (" + str(error) + ")")
+            failures += 1
+            print(f"Failed to convert {file.name}: {error}", file=sys.stderr)
 
-    print("")
-    print("Done — " + str(len(files_to_convert)) + " file(s) processed.")
-    print("Support this project: https://buymeacoffee.com/samchoe2002")
+    if failures:
+        sys.exit(f"{failures} of {len(files_to_convert)} conversions failed.")
 
 
 if __name__ == "__main__":

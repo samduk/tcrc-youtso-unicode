@@ -41,9 +41,9 @@ class PackagingTests(unittest.TestCase):
             REPO_ROOT / "tools" / "build_installer.sh"
         ).read_text(encoding="utf-8")
 
-        self.assertIn('!define APPVERSION "1.4.5"', installer)
-        self.assertIn('VIProductVersion "1.4.5.0"', installer)
-        self.assertTrue(release_notes.startswith("TCRC Youtso Unicode 1.4.5"))
+        self.assertIn('!define APPVERSION "1.4.6"', installer)
+        self.assertIn('VIProductVersion "${APPVERSION}.0"', installer)
+        self.assertTrue(release_notes.startswith("TCRC Youtso Unicode 1.4.6"))
         self.assertIn('File "TCRC-Youtso-Unicode-fixed.ttf"', installer)
         self.assertNotIn('File "TCRC-Youtso-Excel-Numbers.ttf"', installer)
         self.assertNotIn("fonts/TCRC-Youtso-Excel-Numbers.ttf", build_script)
@@ -96,6 +96,7 @@ class PackagingTests(unittest.TestCase):
         installer = (REPO_ROOT / "installer" / "installer.nsi").read_text(
             encoding="utf-8"
         )
+        self.assertNotRegex(installer, r"(?im)^\s*RMDir\s+/r\b")
         self.assertNotIn("taskkill /F /IM AutoHotkey64.exe", installer)
         self.assertIn("TCRC-Tibetan-Keyboard.exe", installer)
         self.assertIn("TCRC-Document-Converter.exe", installer)

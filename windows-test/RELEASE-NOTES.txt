@@ -1,3 +1,14 @@
+TCRC Youtso Unicode 1.4.6
+=========================
+
+- The converter protects existing copies unless you approve replacement.
+  Command-line users can pass -ReplaceExisting to convert-document.ps1.
+- Read-only Office documents can be converted in a writable folder.
+- The converter collects slide, worksheet and Word part names without
+  copying the entire list for each new entry.
+- Uninstall removes only known product files and shortcuts.
+- Setup includes the project and AutoHotkey licenses.
+
 TCRC Youtso Unicode 1.4.5
 =========================
 

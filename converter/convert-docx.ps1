@@ -1,9 +1,4 @@
-# convert-docx.ps1 - fast file-based legacy TCRC -> Unicode conversion.
-#
-# This is a PowerShell port of convert_docx.py, used by the keyboard app
-# for instant conversion of big Word documents (PowerShell is built into
-# every Windows computer, so users need to install nothing).
-#
+# Convert Word story parts in a separate Open XML package.
 # Usage:  powershell -ExecutionPolicy Bypass -File convert-docx.ps1 -Path "doc.docx"
 # Result: a new file "doc (Unicode).docx" next to the original.
 #         The original file is never modified.
@@ -162,16 +157,18 @@ if ($sourceFile.FullName -ieq $targetPath) {
     throw "The output path must be different from the source path."
 }
 
-Copy-Item -LiteralPath $sourceFile.FullName -Destination $targetPath -Force
+# Reserve a new output without overwriting an existing file. Inheriting a read-only attribute prevents ZIP updates.
+[IO.File]::Copy($sourceFile.FullName, $targetPath, $false)
+[IO.File]::SetAttributes($targetPath, [IO.FileAttributes]::Normal)
 
 $zip = [System.IO.Compression.ZipFile]::Open($targetPath, "Update")
 try {
     # Make a plain list before editing entries. Enumerating the live ZIP
     # collection while replacing content is unreliable on older PowerShell.
-    $storyParts = @()
+    $storyParts = [Collections.Generic.List[string]]::new()
     foreach ($entry in $zip.Entries) {
         if (Test-IsStoryPart $entry.FullName) {
-            $storyParts += $entry.FullName
+            $storyParts.Add($entry.FullName)
         }
     }
 

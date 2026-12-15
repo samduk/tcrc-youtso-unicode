@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !define APPNAME "TCRC Youtso Unicode"
-!define APPVERSION "1.4.5"
+!define APPVERSION "1.4.6"
 !define REGUN "Software\Microsoft\Windows\CurrentVersion\Uninstall\TCRCTibetanUnicode"
 !ifndef WM_FONTCHANGE
   !define WM_FONTCHANGE 0x001D
@@ -21,7 +21,7 @@ BrandingText "${APPNAME}"
 
 Icon "tcrc_on.ico"
 UninstallIcon "tcrc_off.ico"
-VIProductVersion "1.4.5.0"
+VIProductVersion "${APPVERSION}.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "${APPNAME} Setup"
 VIAddVersionKey "FileVersion" "${APPVERSION}"
@@ -62,7 +62,11 @@ Section "Install"
   Delete "$SMSTARTUP\TCRC Tibetan Keyboard.lnk"
   Delete /REBOOTOK "$PROGRAMFILES64\TCRC Tibetan Unicode\AutoHotkey64.exe"
   Delete /REBOOTOK "$INSTDIR\AutoHotkey64.exe"
-  RMDir /r "$SMPROGRAMS\TCRC Youtso Tibetan Unicode"
+  Delete "$SMPROGRAMS\TCRC Youtso Tibetan Unicode\TCRC Document Converter.lnk"
+  Delete "$SMPROGRAMS\TCRC Youtso Tibetan Unicode\Tibetan Keyboard.lnk"
+  Delete "$SMPROGRAMS\TCRC Youtso Tibetan Unicode\User Guide.lnk"
+  Delete "$SMPROGRAMS\TCRC Youtso Tibetan Unicode\Uninstall.lnk"
+  RMDir "$SMPROGRAMS\TCRC Youtso Tibetan Unicode"
   DeleteRegValue HKLM \
     "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts" \
     "TCRC Youtso Excel Numbers (TrueType)"
@@ -80,6 +84,8 @@ Section "Install"
   File "convert-xlsx.ps1"
   File "tcrc_to_unicode_map.json"
   File "README.txt"
+  File "LICENSE.txt"
+  File "AutoHotkey-LICENSE.txt"
   File "tcrc_on.ico"
   File "tcrc_off.ico"
 
@@ -276,7 +282,11 @@ Section "Uninstall"
 
   Delete "$DESKTOP\TCRC Document Converter.lnk"
   Delete "$SMSTARTUP\TCRC Tibetan Keyboard.lnk"
-  RMDir /r "$SMPROGRAMS\${APPNAME}"
+  Delete "$SMPROGRAMS\${APPNAME}\TCRC Document Converter.lnk"
+  Delete "$SMPROGRAMS\${APPNAME}\Tibetan Keyboard.lnk"
+  Delete "$SMPROGRAMS\${APPNAME}\User Guide.lnk"
+  Delete "$SMPROGRAMS\${APPNAME}\Uninstall.lnk"
+  RMDir "$SMPROGRAMS\${APPNAME}"
 
   DeleteRegValue HKLM \
     "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts" \
@@ -292,6 +302,25 @@ Section "Uninstall"
   System::Call 'gdi32::RemoveFontResource(t "$FONTS\TCRC-Youtso-Excel-Numbers.ttf")'
   Delete /REBOOTOK "$FONTS\TCRC-Youtso-Excel-Numbers.ttf"
 
-  RMDir /r /REBOOTOK "$INSTDIR"
+  ; A custom installation folder can contain unrelated files.
+  Delete /REBOOTOK "$INSTDIR\TCRC-Tibetan-Unicode-Keyboard.ahk"
+  Delete /REBOOTOK "$INSTDIR\TCRC-Document-Converter.ahk"
+  Delete /REBOOTOK "$INSTDIR\convert-document.ps1"
+  Delete /REBOOTOK "$INSTDIR\convert-docx.ps1"
+  Delete /REBOOTOK "$INSTDIR\convert-pptx.ps1"
+  Delete /REBOOTOK "$INSTDIR\convert-xlsx.ps1"
+  Delete /REBOOTOK "$INSTDIR\tcrc_to_unicode_map.json"
+  Delete /REBOOTOK "$INSTDIR\README.txt"
+  Delete /REBOOTOK "$INSTDIR\LICENSE.txt"
+  Delete /REBOOTOK "$INSTDIR\AutoHotkey-LICENSE.txt"
+  Delete /REBOOTOK "$INSTDIR\tcrc_on.ico"
+  Delete /REBOOTOK "$INSTDIR\tcrc_off.ico"
+  Delete /REBOOTOK "$INSTDIR\adobe\TCRC-to-Unicode-Photoshop-Illustrator.jsx"
+  Delete /REBOOTOK "$INSTDIR\adobe\TCRC-to-Unicode-InDesign.jsx"
+  Delete /REBOOTOK "$INSTDIR\TCRC-Tibetan-Keyboard.exe"
+  Delete /REBOOTOK "$INSTDIR\TCRC-Document-Converter.exe"
+  Delete /REBOOTOK "$INSTDIR\uninstall.exe"
+  RMDir /REBOOTOK "$INSTDIR\adobe"
+  RMDir /REBOOTOK "$INSTDIR"
   DeleteRegKey HKLM "${REGUN}"
 SectionEnd

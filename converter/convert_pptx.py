@@ -146,7 +146,7 @@ def convert_pptx(source_path):
     target_path = source_path.with_name(new_name)
 
     with zipfile.ZipFile(source_path) as source_zip:
-        with zipfile.ZipFile(target_path, "w", zipfile.ZIP_DEFLATED) as target_zip:
+        with zipfile.ZipFile(target_path, "x", zipfile.ZIP_DEFLATED) as target_zip:
             for file_name in source_zip.namelist():
                 content = source_zip.read(file_name)
                 if PART_PATTERN.match(file_name):
@@ -179,16 +179,17 @@ def main():
     if len(files_to_convert) == 0:
         sys.exit("No .pptx files found.")
 
+    failures = 0
     for file in files_to_convert:
         try:
             result = convert_pptx(file)
             print("  converted: " + file.name + "  ->  " + result.name)
         except Exception as error:
-            print("  FAILED:    " + file.name + "  (" + str(error) + ")")
+            failures += 1
+            print(f"Failed to convert {file.name}: {error}", file=sys.stderr)
 
-    print("")
-    print("Done — " + str(len(files_to_convert)) + " file(s) processed.")
-    print("Support this project: https://buymeacoffee.com/samchoe2002")
+    if failures:
+        sys.exit(f"{failures} of {len(files_to_convert)} conversions failed.")
 
 
 if __name__ == "__main__":

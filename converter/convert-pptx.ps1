@@ -201,14 +201,16 @@ if ($sourceFile.FullName -ieq $targetPath) {
     throw "The output path must be different from the source path."
 }
 
-Copy-Item -LiteralPath $sourceFile.FullName -Destination $targetPath -Force
+# Reserve a new output without overwriting an existing file. Inheriting a read-only attribute prevents ZIP updates.
+[IO.File]::Copy($sourceFile.FullName, $targetPath, $false)
+[IO.File]::SetAttributes($targetPath, [IO.FileAttributes]::Normal)
 
 $zip = [System.IO.Compression.ZipFile]::Open($targetPath, "Update")
 try {
-    $slideParts = @()
+    $slideParts = [Collections.Generic.List[string]]::new()
     foreach ($entry in $zip.Entries) {
         if ($partPattern.IsMatch($entry.FullName)) {
-            $slideParts += $entry.FullName
+            $slideParts.Add($entry.FullName)
         }
     }
     foreach ($slidePart in $slideParts) {

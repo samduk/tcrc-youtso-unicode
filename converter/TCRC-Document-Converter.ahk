@@ -150,7 +150,8 @@ ConvertDocument(*) {
     else if (modernExtension = "xls")
         modernExtension := "xlsx"
     target := folder "\" nameOnly " (Unicode)." modernExtension
-    if FileExist(target) {
+    replaceExisting := FileExist(target)
+    if replaceExisting {
         answer := MsgBox(
             "A converted copy already exists.`n`n" target
                 "`n`nReplace it?",
@@ -183,6 +184,9 @@ ConvertDocument(*) {
     command := 'powershell.exe -NoLogo -NoProfile -NonInteractive '
         . '-ExecutionPolicy Bypass -File "' controller
         . '" -Path "' SourcePath '" -StatusFile "' statusFile '"'
+
+    if replaceExisting
+        command .= " -ReplaceExisting"
 
     exitCode := -1
     try exitCode := RunWait(command, A_ScriptDir, "Hide")

@@ -93,3 +93,17 @@ instructions.
 
 Users should receive the installer only. Source scripts and runtime files are
 already contained inside it.
+
+### Candidate verification
+
+Run `bash tools/build_release.sh` to build the installer and Windows test
+archive together. Set `AHK_ZIP` to an absolute path to use a local copy
+of the pinned archive. The same SHA-256 check applies to both sources.
+
+```bash
+(cd dist && sha256sum -c SHA256SUMS.txt && unzip -t TCRC-Windows-Test-*.zip)
+```
+
+Install FontTools and put PowerShell on PATH before running the test suite.
+Check for skipped tests. See the [1.4.6 acceptance checklist](release-1.4.6.md)
+for the desktop and distribution checks.

@@ -98,7 +98,6 @@ Additional build information is in [docs/building.md](docs/building.md).
 - Original TCRC Youtso typeface and keyboard: Tibetan Computer Resource Centre
   (TCRC), 2000-2003.
 - Unicode repair, conversion work, and packaging: Samdup.
-- Development assistance: Claude and OpenAI Codex.
 
 ## License
 

@@ -1,24 +1,6 @@
-"""
-convert_docx.py — turn old TCRC Youtso (legacy) Word documents into Unicode.
+"""Convert legacy TCRC Word runs to Unicode in a new sibling document.
 
-WHAT THIS DOES
---------------
-Old TCRC documents store Tibetan letters on top of English character codes
-(that is why they look like "ºGô-zXôhü" on a modern computer).
-This script replaces every legacy character with the correct Unicode Tibetan
-character(s) and switches the font to "Microsoft Himalaya", which every
-Windows computer already has. After that, the document is normal Unicode:
-searchable, copyable, readable on phones — forever.
-
-The original file is NEVER modified. A new file is saved next to it with
-" (Unicode)" added to the name.
-
-HOW TO USE
-----------
-    python convert_docx.py "my document.docx"          # one file
-    python convert_docx.py "C:\\My Documents" --batch  # every .docx in a folder
-
-You need Python 3.8+ only — no extra packages.
+Use --batch with a directory to skip previously converted documents.
 """
 
 import argparse
@@ -31,83 +13,25 @@ import zipfile
 from pathlib import Path
 
 
-# ---------------------------------------------------------------------------
-# STEP 1: load the conversion table.
-#
-# The table says, for every legacy character code, which Unicode Tibetan
-# text it really means. For example code 186 (the character 'º') means འ.
-# The table was built by visually matching every glyph of the old font with
-# the Unicode font — see tools/build_mapping.py for the full story.
-# ---------------------------------------------------------------------------
-
 def load_conversion_table():
-    # Find the folder this script lives in.
-    # (When the script is packed into an .exe by PyInstaller, the data file
-    #  is unpacked to a temporary folder that PyInstaller calls _MEIPASS.)
-    if hasattr(sys, "_MEIPASS"):
-        folder = Path(sys._MEIPASS)
-    else:
-        folder = Path(__file__).parent
-
-    table_file = folder / "tcrc_to_unicode_map.json"
-    file_content = table_file.read_text(encoding="utf-8")
-    raw_table = json.loads(file_content)
-
-    # JSON keys are text like "186" — turn them into numbers like 186.
-    table = {}
-    for key_text, unicode_text in raw_table.items():
-        key_number = int(key_text)
-        table[key_number] = unicode_text
-    return table
+    # PyInstaller extracts bundled data to _MEIPASS.
+    folder = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+    data = (folder / "tcrc_to_unicode_map.json").read_text(encoding="utf-8")
+    return {int(code): text for code, text in json.loads(data).items()}
 
 
 CONVERSION_TABLE = load_conversion_table()
-
-# Font names that old documents use. If you ever find a document with another
-# TCRC legacy font name, just add it to this list.
 LEGACY_FONT_NAMES = ["TCRC Bod-Yig", "TCRC Youtsoweb", "TCRC Youtso"]
-
-# Converted text is set to this font (install it with the project's
-# installer). It displays fine in any Unicode Tibetan font — Microsoft
-# Himalaya, Monlam — because the text itself is standard Unicode now.
 REPLACEMENT_FONT = "TCRC Youtso Unicode"
 
-# ---------------------------------------------------------------------------
-# STEP 2: converting text, one character at a time.
-# ---------------------------------------------------------------------------
 
 def convert_text(legacy_text):
-    """Convert one string of legacy characters to Unicode Tibetan."""
-    converted_pieces = []
-
-    for character in legacy_text:
-        character_code = ord(character)          # e.g. 'º' -> 186
-        if character_code in CONVERSION_TABLE:
-            converted_pieces.append(CONVERSION_TABLE[character_code])
-        else:
-            # Not a legacy Tibetan character (a space, a digit, ...):
-            # keep it exactly as it is.
-            converted_pieces.append(character)
-
-    converted = "".join(converted_pieces)
-
-    # NFC normalization puts Tibetan vowel signs into the standard order.
-    return unicodedata.normalize("NFC", converted)
+    # One legacy glyph can expand to several code points. Normalize the
+    # complete run so combining marks can reorder across glyph boundaries.
+    return unicodedata.normalize("NFC", legacy_text.translate(CONVERSION_TABLE))
 
 
-# ---------------------------------------------------------------------------
-# STEP 3: converting one .docx file.
-#
-# A .docx file is secretly a ZIP archive full of XML text files. The actual
-# words live in word/document.xml, inside "runs". A run looks like this:
-#
-#   <w:r>  <w:rPr>...font name...</w:rPr>  <w:t>the text</w:t>  </w:r>
-#
-# We only touch runs whose font is a legacy TCRC font, so English text and
-# everything else stays untouched.
-# ---------------------------------------------------------------------------
-
-# This pattern finds one whole run: from <w:r ...> up to </w:r>.
+# Keep the original XML outside converted runs, including Word extensions.
 RUN_PATTERN = re.compile(r"(<w:r\b[^>]*>.*?</w:r>)", re.DOTALL)
 
 # This pattern finds the text inside a run: <w:t ...>text</w:t>.
@@ -199,7 +123,7 @@ def convert_docx(source_path):
         # Copy every file from the original zip. Convert every Word story,
         # including headers, footers, notes, comments, and text boxes (text
         # boxes live inside document/header/footer XML).
-        with zipfile.ZipFile(target_path, "w", zipfile.ZIP_DEFLATED) as target_zip:
+        with zipfile.ZipFile(target_path, "x", zipfile.ZIP_DEFLATED) as target_zip:
             for file_name in source_zip.namelist():
 
                 if STORY_PART_PATTERN.fullmatch(file_name):
@@ -220,10 +144,6 @@ def convert_docx(source_path):
 
     return target_path
 
-
-# ---------------------------------------------------------------------------
-# STEP 4: the command line interface.
-# ---------------------------------------------------------------------------
 
 def main():
     parser = argparse.ArgumentParser(
@@ -249,16 +169,17 @@ def main():
     if len(files_to_convert) == 0:
         sys.exit("No .docx files found.")
 
+    failures = 0
     for file in files_to_convert:
         try:
             result = convert_docx(file)
             print("  converted: " + file.name + "  ->  " + result.name)
         except Exception as error:
-            print("  FAILED:    " + file.name + "  (" + str(error) + ")")
+            failures += 1
+            print(f"Failed to convert {file.name}: {error}", file=sys.stderr)
 
-    print("")
-    print("Done — " + str(len(files_to_convert)) + " file(s) processed.")
-    print("Support this project: https://buymeacoffee.com/samchoe2002")
+    if failures:
+        sys.exit(f"{failures} of {len(files_to_convert)} conversions failed.")
 
 
 if __name__ == "__main__":

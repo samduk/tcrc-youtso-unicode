@@ -299,6 +299,41 @@ class ConverterTests(unittest.TestCase):
             self.assertEqual(Path(status.splitlines()[1]), target)
             self.assertTrue(source.exists())
 
+    def test_python_preserves_existing_copy(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "legacy.docx"
+            write_test_docx(source, "¼ƒ„‰ˆ—Ÿ")
+            target = converter.convert_docx(source)
+            target.write_bytes(b"edited copy")
+            with self.assertRaises(FileExistsError):
+                converter.convert_docx(source)
+            self.assertEqual(target.read_bytes(), b"edited copy")
+
+    def test_controller_requires_consent_and_handles_read_only_source(self):
+        shell = shutil.which("pwsh") or shutil.which("powershell")
+        if not shell:
+            self.skipTest("PowerShell is not installed")
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "legacy [1].docx"
+            target = Path(folder) / "legacy [1] (Unicode).docx"
+            write_test_docx(source, "¼ƒ„‰ˆ—Ÿ")
+            original = source.read_bytes()
+            target.write_bytes(b"edited copy")
+            source.chmod(0o444)
+            command = [shell, "-NoProfile", "-File", str(CONTROLLER_PATH),
+                       "-Path", str(source)]
+            try:
+                result = subprocess.run(command, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(target.read_bytes(), b"edited copy")
+                self.assertFalse(list(Path(folder).glob("*.TCRC-*")))
+                subprocess.run(command + ["-ReplaceExisting"], check=True,
+                               stdout=subprocess.PIPE)
+                self.assertTrue(zipfile.is_zipfile(target))
+                self.assertEqual(source.read_bytes(), original)
+            finally:
+                source.chmod(0o644)
+
     def test_controller_does_not_replace_output_when_conversion_fails(self):
         powershell = shutil.which("pwsh") or shutil.which("powershell")
         if powershell is None:
@@ -323,6 +358,7 @@ class ConverterTests(unittest.TestCase):
                     str(source),
                     "-StatusFile",
                     str(status_file),
+                    "-ReplaceExisting",
                 ],
                 capture_output=True,
                 text=True,
